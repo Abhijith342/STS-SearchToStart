@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Rocket } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../api';
+import Logo from '../components/ui/Logo';
 
 export default function Register() {
   const [role, setRole] = useState('STUDENT');
@@ -44,11 +44,11 @@ export default function Register() {
   if (success) {
      return (
        <div className="min-h-screen bg-bgPrimary flex flex-col justify-center items-center p-4">
-         <div className="w-full max-w-md card text-center flex flex-col items-center">
-            <div className="w-16 h-16 rounded-full bg-accentTeal/20 flex items-center justify-center mb-6">
-              <Rocket size={32} className="text-accentTeal" />
-            </div>
-            <h2 className="text-2xl font-heading mb-2">Registration Successful!</h2>
+          <div className="w-full max-w-md card text-center flex flex-col items-center">
+             <div className="mb-6">
+               <Logo size={48} />
+             </div>
+             <h2 className="text-2xl font-heading mb-2">Registration Successful!</h2>
             <p className="text-textSecondary mb-6">Your SearchToStart account has been created. Redirecting to login...</p>
          </div>
        </div>
@@ -58,14 +58,10 @@ export default function Register() {
   return (
     <div className="min-h-screen bg-bgPrimary flex flex-col justify-center items-center p-4 py-12">
       <div className="w-full max-w-md card">
-         
-         <div className="flex flex-col items-center gap-3 mb-8">
-            <div className="font-heading font-bold text-2xl tracking-tight text-center">
-              <span className="text-white">Search</span>
-              <span className="text-accentPurple">ToStart</span>
-            </div>
-            <p className="text-textSecondary text-sm">Create your trusted account.</p>
-         </div>
+                  <div className="flex flex-col items-center gap-4 mb-10">
+             <Logo size={50} withText className="flex-col items-center text-center gap-4" />
+             <p className="text-textSecondary text-sm">Create your trusted account.</p>
+          </div>
 
          {error && (
             <div className="bg-accentRed/10 border-l-4 border-accentRed p-3 mb-6 text-sm text-accentRed rounded-r-lg">

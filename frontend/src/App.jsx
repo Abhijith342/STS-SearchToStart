@@ -19,6 +19,8 @@ import ManageApplications from './pages/ManageApplications';
 import BrowseProjects from './pages/BrowseProjects';
 import StudentApplications from './pages/StudentApplications';
 import Settings from './pages/Settings';
+import AdminStudents from './pages/AdminStudents';
+import AdminStartups from './pages/AdminStartups';
 
 function AppLayout({ children }) {
   return (
@@ -78,6 +80,8 @@ export default function App() {
           <Route path="/applications" element={user.role === 'STARTUP' ? <ManageApplications /> : <StudentApplications />} />
 
           <Route path="/admin" element={user.role === 'ADMIN' ? <AdminPanel /> : <Navigate to="/" />} />
+          <Route path="/admin/students" element={user.role === 'ADMIN' ? <AdminStudents /> : <Navigate to="/" />} />
+          <Route path="/admin/startups" element={user.role === 'ADMIN' ? <AdminStartups /> : <Navigate to="/" />} />
           <Route path="*" element={<div className="p-10 text-center text-textMuted text-xl">Module coming soon.</div>} />
         </Routes>
       </AppLayout>

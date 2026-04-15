@@ -2,8 +2,9 @@ import { useState, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { NotificationContext } from '../../context/NotificationContext';
 import NotificationDropdown from './NotificationDropdown';
-import { Bell, Rocket, ChevronDown } from 'lucide-react';
+import { Bell, ChevronDown } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Logo from '../ui/Logo';
 
 export default function Header() {
   const { user, logout } = useContext(AuthContext);
@@ -18,13 +19,7 @@ export default function Header() {
       
       {/* Brand */}
       <Link to="/" className="flex items-center gap-2 group">
-        <div className="w-8 h-8 rounded-lg bg-accentPurple flex items-center justify-center transform group-hover:-translate-y-0.5 transition-transform">
-          <Rocket size={18} className="text-white" />
-        </div>
-        <div className="font-heading font-bold text-xl tracking-tight hidden sm:block">
-          <span className="text-white">Search</span>
-          <span className="text-accentPurple">ToStart</span>
-        </div>
+        <Logo size={34} withText className="transform group-hover:-translate-y-0.5 transition-transform" />
       </Link>
 
       {/* Right Controls */}

@@ -3,14 +3,21 @@ import { AuthContext } from '../../context/AuthContext';
 import RatingModal from '../shared/RatingModal';
 import DomainTag from '../shared/DomainTag';
 import { ToastContext } from '../../context/ToastContext';
-import { GitBranch, Globe, Star, MessageSquare, Heart } from 'lucide-react';
+import { GitBranch, Globe, Star, MessageSquare, Heart, Eye, User, Mail } from 'lucide-react';
 import api from '../../api';
+import GithubPreviewModal from '../shared/GithubPreviewModal';
 
 export default function StudentProjectFeed() {
   const { user } = useContext(AuthContext);
   const { success, error: showError } = useContext(ToastContext);
   const [selectedProject, setSelectedProject] = useState(null);
   const [projects, setProjects] = useState([]);
+  
+  // GitHub Preview State
+  const [previewData, setPreviewData] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
 
   const fetchProjects = () => {
      api.get('/student-projects')
@@ -50,12 +57,36 @@ export default function StudentProjectFeed() {
     }
   };
 
+  const handleOpenGithubPreview = async (projectId) => {
+    setShowPreviewModal(true);
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setPreviewData(null);
+    
+    try {
+      const res = await api.get(`/student/projects/${projectId}/github-preview`);
+      setPreviewData(res.data);
+    } catch (err) {
+      setPreviewError(err.response?.data?.msg || "Failed to fetch repository metadata.");
+    } finally {
+      setPreviewLoading(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       {projects.length > 0 ? projects.map(proj => (
         <div key={proj.id} className="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-accentTeal/50 transition-colors">
           <div className="w-full md:w-auto flex-1">
-             <div className="flex items-center gap-3 mb-2 font-body">
+             <div className="flex items-center gap-4 mb-3">
+                 <div className="flex items-center gap-1.5 text-xs font-bold text-accentPurple bg-accentPurple/10 px-2.5 py-1 rounded-full border border-accentPurple/20">
+                    <User size={14} /> {proj.studentName}
+                 </div>
+                 <div className="flex items-center gap-1.5 text-xs text-textSecondary">
+                    <Mail size={14} className="text-textMuted" /> {proj.studentEmail}
+                 </div>
+              </div>
+              <div className="flex items-center gap-3 mb-2 font-body">
                <DomainTag domain={proj.domain} />
              </div>
              <h3 className="text-lg leading-tight mb-2 flex items-center gap-3">
@@ -97,17 +128,24 @@ export default function StudentProjectFeed() {
           
           <div className="flex items-center gap-4 shrink-0 w-full md:w-auto justify-between md:justify-end border-t border-borderColor md:border-t-0 pt-3 md:pt-0 mt-2 md:mt-0">
              <div className="flex items-center gap-2">
-                {proj.githubUrl && (
-                  <a href={proj.githubUrl} target="_blank" rel="noreferrer" className="p-2 bg-bgSurface hover:bg-bgCard rounded-full text-textSecondary transition-colors border border-transparent hover:border-borderColor">
-                    <GitBranch size={18} />
-                  </a>
-                )}
-                {proj.demoUrl && (
-                  <a href={proj.demoUrl} target="_blank" rel="noreferrer" className="p-2 bg-bgSurface hover:bg-bgCard rounded-full text-textSecondary transition-colors border border-transparent hover:border-borderColor">
-                    <Globe size={18} />
-                  </a>
-                )}
-             </div>
+                 {/* Protected GitHub Preview Button */}
+                 {((user.role === 'STARTUP' && user.isVerified) || (user.role === 'STUDENT' && proj.studentId === user.id)) && (
+                   <button 
+                     onClick={() => handleOpenGithubPreview(proj.id)}
+                     className="flex items-center gap-2 px-3 py-1.5 bg-bgSurface hover:bg-bgCard rounded-md text-accentPurple transition-colors border border-accentPurple/20 hover:border-accentPurple/50 text-xs font-medium"
+                     title="View GitHub Metadata (Link Protected)"
+                   >
+                     <GitBranch size={16} />
+                     <span>GitHub Preview</span>
+                   </button>
+                 )}
+                 
+                 {proj.demoUrl && (
+                   <a href={proj.demoUrl} target="_blank" rel="noreferrer" className="p-2 bg-bgSurface hover:bg-bgCard rounded-full text-textSecondary transition-colors border border-transparent hover:border-borderColor">
+                     <Globe size={18} />
+                   </a>
+                 )}
+              </div>
              
              {/* Students conditionally see the interactive Like button (if not their own project) */}
              {user.role === 'STUDENT' && proj.studentId !== user.id && (
@@ -144,6 +182,15 @@ export default function StudentProjectFeed() {
           title={`Rating Project: ${selectedProject.title}`}
           onClose={() => setSelectedProject(null)}
           onSubmit={handleRatingSubmit}
+        />
+      )}
+
+      {showPreviewModal && (
+        <GithubPreviewModal 
+          data={previewData}
+          loading={previewLoading}
+          error={previewError}
+          onClose={() => setShowPreviewModal(false)}
         />
       )}
     </div>

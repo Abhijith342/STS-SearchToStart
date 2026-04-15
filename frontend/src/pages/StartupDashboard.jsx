@@ -1,14 +1,17 @@
 import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '../context/AuthContext';
+import { ToastContext } from '../context/ToastContext';
 import ApplicationCard from '../components/startup/ApplicationCard';
 import VerificationPendingScreen from '../components/startup/VerificationPendingScreen';
 import { Link } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import api from '../api';
-
 export default function StartupDashboard() {
-  const { user } = useContext(AuthContext);
+  const { user, setUser } = useContext(AuthContext);
+  const { success, error: showError } = useContext(ToastContext);
   const [apps, setApps] = useState([]);
+  const [myProjects, setMyProjects] = useState([]);
+  const [loadingProjects, setLoadingProjects] = useState(true);
 
   useEffect(() => {
     // Only fetch apps if verified
@@ -22,16 +25,47 @@ export default function StartupDashboard() {
         console.error(err);
       }
     };
+    
+    const loadMyProjects = async () => {
+      try {
+        const res = await api.get('/startup/my-projects');
+        setMyProjects(res.data);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoadingProjects(false);
+      }
+    };
+
     loadApps();
+    loadMyProjects();
   }, [user.isVerified]);
+
+  const handleToggleActive = async (projectId) => {
+    try {
+      const res = await api.post(`/startup/projects/${projectId}/toggle-active`);
+      success(res.data.msg);
+      
+      // Update local state
+      setMyProjects(prev => prev.map(p => 
+        p.id === projectId ? { ...p, is_active: res.data.is_active } : p
+      ));
+
+      // Refresh user info to update global activeProjectsCount
+      const userRes = await api.get('/user/me');
+      setUser(userRes.data);
+    } catch (err) {
+      showError(err.response?.data?.msg || "Failed to update project status");
+    }
+  };
 
   // If startup is not verified, show the verification pending screen
   if (!user.isVerified) {
     return <VerificationPendingScreen />;
   }
 
-  const activeProjects = 1; // Assuming we fetch this later
-  const capacityPercent = (activeProjects / (user.tierLimit || 1)) * 100;
+  const activeProjectsCount = user.activeProjectsCount || 0;
+  const capacityPercent = (activeProjectsCount / (user.tierLimit || 1)) * 100;
 
   return (
     <div className="flex flex-col gap-10 pb-20">
@@ -48,7 +82,7 @@ export default function StartupDashboard() {
 
         <div className="card">
           <h3 className="text-textSecondary text-sm uppercase tracking-widest mb-2 font-body font-normal">Active Projects</h3>
-          <div className="text-[48px] font-heading font-semibold leading-none mb-4">{activeProjects} <span className="text-2xl text-textMuted font-medium">/ {user.tierLimit}</span></div>
+          <div className="text-[48px] font-heading font-semibold leading-none mb-4">{activeProjectsCount} <span className="text-2xl text-textMuted font-medium">/ {user.tierLimit}</span></div>
           <div className="h-1.5 w-full bg-borderColor rounded-full overflow-hidden">
             <div className={`h-full ${capacityPercent >= 100 ? 'bg-accentRed' : 'bg-accentPurple'}`} style={{ width: `${capacityPercent}%` }}></div>
           </div>
@@ -71,6 +105,61 @@ export default function StartupDashboard() {
           <p className="text-sm text-textMuted">Platform ranking out of 5</p>
         </div>
 
+      </section>
+
+      {/* Projects Management Section */}
+      <section>
+        <div className="flex justify-between items-end mb-6">
+          <h2 className="text-2xl font-heading">Your Projects</h2>
+          <Link to="/post-project" className="text-accentTeal text-sm font-medium hover:underline">Post New Project</Link>
+        </div>
+        <div className="card overflow-hidden p-0">
+          {loadingProjects ? (
+            <div className="p-8 text-center text-textMuted italic">Loading your projects...</div>
+          ) : myProjects.length === 0 ? (
+            <div className="p-10 text-center flex flex-col items-center gap-4">
+               <p className="text-textMuted italic">You haven't posted any projects yet.</p>
+               <Link to="/post-project" className="btn bg-accentTeal text-bgPrimary font-bold">Launch First Project</Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left">
+                <thead className="bg-bgSurface/50 text-textMuted text-xs uppercase tracking-wider">
+                  <tr>
+                    <th className="px-6 py-4 font-semibold">Project Title</th>
+                    <th className="px-6 py-4 font-semibold">Status</th>
+                    <th className="px-6 py-4 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-borderColor/50">
+                  {myProjects.map(proj => (
+                    <tr key={proj.id} className="hover:bg-bgSurface/20 transition-colors">
+                      <td className="px-6 py-4">
+                        <div className="font-medium text-textPrimary">{proj.title}</div>
+                        <div className="text-xs text-textMuted truncate max-w-[300px]">{proj.description}</div>
+                      </td>
+                      <td className="px-6 py-4">
+                        {proj.is_active ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-accentTeal/10 text-accentTeal border border-accentTeal/20">ACTIVE</span>
+                        ) : (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-textMuted/10 text-textMuted border border-borderColor">INACTIVE</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <button 
+                          onClick={() => handleToggleActive(proj.id)}
+                          className={`text-xs font-bold px-3 py-1.5 rounded transition-all ${proj.is_active ? 'text-accentRed hover:bg-accentRed/10' : 'text-accentTeal hover:bg-accentTeal/10'}`}
+                        >
+                          {proj.is_active ? 'Archive' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Applications Received Section */}

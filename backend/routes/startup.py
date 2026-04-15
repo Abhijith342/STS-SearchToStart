@@ -15,8 +15,8 @@ def create_project():
         
     # Check Tier limits
     active_projects = StartupProject.query.filter_by(startup_id=current_user['id'], is_active=True).count()
-    limit_map = {'EARLY': 2, 'GROWTH': 5, 'SCALE': 10}
-    max_limit = limit_map.get(startup_profile.tier, 0)
+    limit_map = {'EARLY': 2, 'GROWTH': 5}
+    max_limit = limit_map.get(startup_profile.tier, 2) # Default to 2 for safety
     
     if active_projects >= max_limit:
         return jsonify({"msg": f"Tier limit reached ({max_limit} active projects max)"}), 403
@@ -92,3 +92,50 @@ def resubmit_verification():
     db.session.commit()
     
     return jsonify({"msg": "Documents resubmitted. The admin team will review your submission shortly."}), 200
+    
+@startup_bp.route('/my-projects', methods=['GET'])
+@jwt_required()
+@verified_startup_required
+def get_my_projects():
+    current_user_id = int(get_jwt_identity())
+    projects = StartupProject.query.filter_by(startup_id=current_user_id).order_by(StartupProject.created_at.desc()).all()
+    
+    payload = []
+    for p in projects:
+        payload.append({
+            "id": p.id,
+            "title": p.title,
+            "description": p.description,
+            "required_domains": p.required_domains,
+            "min_skill_score": p.min_skill_score,
+            "is_active": p.is_active,
+            "created_at": p.created_at.strftime('%b %d, %Y')
+        })
+    return jsonify(payload), 200
+
+@startup_bp.route('/projects/<int:project_id>/toggle-active', methods=['POST'])
+@jwt_required()
+@verified_startup_required
+def toggle_project_active(project_id):
+    current_user_id = int(get_jwt_identity())
+    project = StartupProject.query.filter_by(id=project_id, startup_id=current_user_id).first_or_404()
+    
+    # If trying to activate, check tier limits
+    if not project.is_active:
+        startup_profile = StartupProfile.query.filter_by(user_id=current_user_id).first()
+        active_count = StartupProject.query.filter_by(startup_id=current_user_id, is_active=True).count()
+        
+        limit_map = {'EARLY': 2, 'GROWTH': 5}
+        max_limit = limit_map.get(startup_profile.tier, 2)
+        
+        if active_count >= max_limit:
+            return jsonify({"msg": f"Cannot activate. Tier limit reached ({max_limit} active projects max)"}), 403
+            
+        project.is_active = True
+        msg = "Project activated successfully"
+    else:
+        project.is_active = False
+        msg = "Project archived successfully"
+        
+    db.session.commit()
+    return jsonify({"msg": msg, "is_active": project.is_active}), 200

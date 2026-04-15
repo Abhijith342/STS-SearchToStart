@@ -1,7 +1,7 @@
 import { useState, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
-import { Rocket } from 'lucide-react';
 import { Navigate, Link } from 'react-router-dom';
+import Logo from '../components/ui/Logo';
 
 export default function Login() {
   const { user, login } = useContext(AuthContext);
@@ -32,15 +32,9 @@ export default function Login() {
     <div className="min-h-screen bg-bgPrimary flex flex-col justify-center items-center p-4">
       <div className="w-full max-w-md card">
          
-         <div className="flex flex-col items-center gap-3 mb-8">
-            <div className="w-12 h-12 rounded-xl bg-accentPurple flex items-center justify-center">
-              <Rocket size={24} className="text-white" />
-            </div>
-            <div className="font-heading font-bold text-2xl tracking-tight text-center">
-              <span className="text-white">Search</span>
-              <span className="text-accentPurple">ToStart</span>
-            </div>
-            <p className="text-textSecondary text-sm">Sign in to orchestrate your startup journey.</p>
+         <div className="flex flex-col items-center gap-4 mb-10">
+            <Logo size={60} withText className="flex-col items-center text-center gap-4" />
+            <p className="text-textSecondary text-sm max-w-[280px] text-center">Sign in to orchestrate your startup journey.</p>
          </div>
 
          {error && (

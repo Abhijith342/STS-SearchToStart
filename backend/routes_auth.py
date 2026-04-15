@@ -10,6 +10,7 @@ def register():
     email = data.get('email')
     password = data.get('password')
     role = data.get('role')
+    name = data.get('name')
 
     if not email or not password or role not in ['STUDENT', 'STARTUP']:
         return jsonify({"msg": "Invalid input"}), 400
@@ -17,7 +18,7 @@ def register():
     if User.query.filter_by(email=email).first():
         return jsonify({"msg": "Email already exists"}), 400
 
-    new_user = User(email=email, role=role, is_verified=False)
+    new_user = User(email=email, name=name, phone=data.get('phone'), role=role, is_verified=False)
     new_user.set_password(password)
     
     db.session.add(new_user)
@@ -38,9 +39,9 @@ def register():
         if founded_year < (current_year - 10):
              db.session.rollback()
              return jsonify({"msg": "Big Companies are not allowed. Your company must be founded within the last 10 years to register as a Startup."}), 403
-        if team_size >= 100:
+        if team_size > 200:
              db.session.rollback()
-             return jsonify({"msg": "Your team size exceeds the Startup limits. Only companies with less than 100 employees can register."}), 403
+             return jsonify({"msg": "Your team size exceeds the Startup limits. Only companies with 200 or fewer employees can register."}), 403
              
         profile = StartupProfile(
             user_id=new_user.id, 

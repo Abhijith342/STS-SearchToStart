@@ -1,9 +1,10 @@
 import { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../context/AuthContext';
 import { ToastContext } from '../context/ToastContext';
-import { FolderKanban, PlusCircle, Globe } from 'lucide-react';
+import { FolderKanban, PlusCircle, Globe, GitBranch } from 'lucide-react';
 import api from '../api';
 import StudentProjectFeed from '../components/startup/StudentProjectFeed';
+import GithubPreviewModal from '../components/shared/GithubPreviewModal';
 
 export default function MyProjects() {
   const { user } = useContext(AuthContext);
@@ -20,6 +21,12 @@ export default function MyProjects() {
   const [link, setLink] = useState('');
   const [isPosting, setIsPosting] = useState(false);
 
+  // GitHub Preview State
+  const [previewData, setPreviewData] = useState(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+
   useEffect(() => {
     if (activeTab === 'portfolio') {
       fetchMyProjects();
@@ -32,6 +39,22 @@ export default function MyProjects() {
       setMyProjects(res.data);
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleOpenGithubPreview = async (projectId) => {
+    setShowPreviewModal(true);
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setPreviewData(null);
+    
+    try {
+      const res = await api.get(`/student/projects/${projectId}/github-preview`);
+      setPreviewData(res.data);
+    } catch (err) {
+      setPreviewError(err.response?.data?.msg || "Failed to fetch repository metadata.");
+    } finally {
+      setPreviewLoading(false);
     }
   };
 
@@ -150,9 +173,14 @@ export default function MyProjects() {
                         <span key={ts} className="text-xs text-textMuted bg-bgSurface px-2 py-0.5 rounded border border-borderColor">{ts.trim()}</span>
                      ))}
                    </div>
-                   {proj.githubUrl && (
-                      <a href={proj.githubUrl} className="text-xs text-accentBlue hover:underline mt-2">View Code / Demo &rarr;</a>
-                   )}
+                   {/* Protected GitHub Preview Button */}
+                   <button 
+                     onClick={() => handleOpenGithubPreview(proj.id)}
+                     className="flex items-center gap-2 px-3 py-1.5 bg-bgSurface hover:bg-borderColor/20 rounded-md text-accentBlue transition-colors border border-accentBlue/20 hover:border-accentBlue/50 text-xs font-medium mt-2"
+                   >
+                     <GitBranch size={16} />
+                     <span>View GitHub Preview</span>
+                   </button>
                 </div>
              ))}
              {myProjects.length === 0 && (
@@ -166,6 +194,15 @@ export default function MyProjects() {
         <section>
            <StudentProjectFeed />
         </section>
+      )}
+
+      {showPreviewModal && (
+        <GithubPreviewModal 
+          data={previewData}
+          loading={previewLoading}
+          error={previewError}
+          onClose={() => setShowPreviewModal(false)}
+        />
       )}
     </div>
   );

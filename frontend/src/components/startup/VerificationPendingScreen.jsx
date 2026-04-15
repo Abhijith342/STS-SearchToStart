@@ -1,7 +1,8 @@
 import { useContext, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { ShieldAlert, Rocket, Mail, RefreshCw, Building2, Globe, Layers } from 'lucide-react';
+import { ShieldAlert, Mail, RefreshCw, Building2, Globe, Layers } from 'lucide-react';
 import ResubmitDocumentsModal from './ResubmitDocumentsModal';
+import Logo from '../ui/Logo';
 
 export default function VerificationPendingScreen() {
   const { user } = useContext(AuthContext);
@@ -14,14 +15,8 @@ export default function VerificationPendingScreen() {
       <div className="flex flex-col items-center justify-center min-h-[calc(100vh-200px)] px-4">
         
         {/* Logo */}
-        <div className="flex items-center gap-3 mb-10">
-          <div className="w-10 h-10 rounded-xl bg-accentPurple flex items-center justify-center shadow-lg shadow-accentPurple/20">
-            <Rocket size={22} className="text-white" />
-          </div>
-          <div className="font-heading font-bold text-2xl tracking-tight">
-            <span className="text-white">Search</span>
-            <span className="text-accentPurple">ToStart</span>
-          </div>
+        <div className="mb-10">
+          <Logo size={48} withText className="flex-col items-center gap-2" />
         </div>
 
         {/* Main Card */}

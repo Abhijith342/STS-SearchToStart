@@ -9,7 +9,9 @@ export default function MyProfile() {
   const { user, setUser } = useContext(AuthContext);
   const { success, error: showError } = useContext(ToastContext);
   
-  const [visibility, setVisibility] = useState(user.visibility || 'PUBLIC');
+  const [studentName, setStudentName] = useState(user.name || '');
+  const [phone, setPhone] = useState(user.phone || '');
+
   const [gradYear, setGradYear] = useState(user.gradYear || 2024);
   const [selectedInterests, setSelectedInterests] = useState(user.interests || []);
 
@@ -25,7 +27,7 @@ export default function MyProfile() {
     try {
       const payload = user.role === 'STARTUP' 
         ? { companyName, foundedYear, teamSize, domain: startupDomain } 
-        : { visibility, gradYear, interests: selectedInterests };
+        : { name: studentName, phone, gradYear, interests: selectedInterests };
         
       await api.put('/user/profile', payload);
       // Re-fetch to update global user session state so subsequent navigation reflects changes
@@ -145,15 +147,31 @@ export default function MyProfile() {
                <TrendingUp className="text-accentTeal" size={20}/> 
                <span className="text-accentTeal font-bold">Verified Startup Status Active</span>
             </h2>
-            <div className="flex items-center gap-3 mb-3">
-              <ShieldCheck className="text-accentTeal" size={40} />
-              <div>
-                 <p className="text-sm text-textSecondary leading-tight mb-1">
+            <div className="flex items-center gap-4">
+              <ShieldCheck className="text-accentTeal shrink-0" size={40} />
+              <div className="flex-1">
+                 <p className="text-sm text-textSecondary leading-tight mb-2">
                    Your Startup is verified and currently placed in the <strong className="text-accentTeal">{user.tier}</strong> Tier.
                  </p>
-                 <p className="text-xs text-textMuted">
-                   You are authorized to publish projects up to your tier limit.
-                 </p>
+                 
+                 {/* Capacity Meter */}
+                 <div className="bg-bgCard/50 border border-borderColor/30 rounded-lg p-3 mt-2">
+                    <div className="flex justify-between items-center mb-1.5">
+                      <span className="text-xs font-semibold text-textSecondary uppercase tracking-wider">Project Capacity</span>
+                      <span className="text-xs font-bold text-accentTeal">{user.activeProjectsCount} / {user.tierLimit} Projects</span>
+                    </div>
+                    <div className="w-full bg-bgPrimary rounded-full h-1.5 overflow-hidden">
+                      <div 
+                        className="bg-accentTeal h-full rounded-full transition-all duration-500" 
+                        style={{ width: `${(user.activeProjectsCount / user.tierLimit) * 100}%` }}
+                      ></div>
+                    </div>
+                    <p className="text-[10px] text-textMuted mt-1.5">
+                      {user.activeProjectsCount >= user.tierLimit 
+                        ? "Capacity reached. Archive old projects to post new ones." 
+                        : `You can post ${user.tierLimit - user.activeProjectsCount} more projects.`}
+                    </p>
+                 </div>
               </div>
             </div>
           </section>
@@ -192,8 +210,44 @@ export default function MyProfile() {
     <div className="max-w-3xl mx-auto flex flex-col gap-8 pb-20">
       <div>
         <h1 className="text-3xl font-heading mb-2">My Profile</h1>
-        <p className="text-textSecondary">Manage your visibility, graduation status, and AI skill verification.</p>
+        <p className="text-textSecondary">Manage your identity, visibility, and AI skill verification.</p>
       </div>
+
+      {/* Personal Information */}
+      <section className="card">
+         <h2 className="text-xl mb-4 border-b border-borderColor pb-2">Personal Information</h2>
+         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+              <label className="block text-sm text-textSecondary mb-2 font-medium">Full Name</label>
+              <input 
+                type="text" 
+                className="bg-bgSurface border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-accentPurple w-full"
+                value={studentName}
+                onChange={(e) => setStudentName(e.target.value)}
+                placeholder="Enter your full name"
+              />
+            </div>
+            <div>
+              <label className="block text-sm text-textSecondary mb-2 font-medium">Phone Number</label>
+              <input 
+                type="text" 
+                className="bg-bgSurface border border-borderColor rounded-lg px-4 py-2.5 text-textPrimary outline-none focus:border-accentPurple w-full"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Enter your phone number"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm text-textSecondary mb-2 font-medium">Email Address (Read-only)</label>
+              <input 
+                type="email" 
+                className="bg-bgSurface/50 border border-borderColor rounded-lg px-4 py-2.5 text-textMuted outline-none cursor-not-allowed w-full"
+                value={user.email}
+                readOnly
+              />
+            </div>
+         </div>
+      </section>
 
       {/* AI Resume Verification */}
       <section className="card border-accentTeal/30">
@@ -246,33 +300,6 @@ export default function MyProfile() {
         </div>
       </section>
 
-      {/* Visibility Controls */}
-      <section className="card">
-        <h2 className="text-xl mb-4 border-b border-borderColor pb-2">Profile Visibility</h2>
-        <div className="flex flex-col gap-4">
-          {[
-            { id: 'PUBLIC', label: 'Public', desc: 'Anyone on the platform can view your public profile and projects.' },
-            { id: 'STARTUPS_ONLY', label: 'Startups Only', desc: 'Only verified startups can discover your profile.' },
-            { id: 'HIDDEN', label: 'Hidden', desc: 'Your profile is not discoverable. You can still apply to projects.' }
-          ].map(opt => (
-            <label key={opt.id} className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer transition-colors
-              ${visibility === opt.id ? 'border-accentPurple bg-accentPurple/10' : 'border-borderColor hover:border-accentPurple/50'}`}>
-              <input 
-                type="radio" 
-                name="visibility" 
-                value={opt.id} 
-                checked={visibility === opt.id} 
-                onChange={(e) => setVisibility(e.target.value)} 
-                className="mt-1"
-              />
-              <div>
-                <span className="block font-medium text-textPrimary">{opt.label}</span>
-                <span className="text-sm text-textMuted">{opt.desc}</span>
-              </div>
-            </label>
-          ))}
-        </div>
-      </section>
 
       {/* Graduation */}
       <section className="card">

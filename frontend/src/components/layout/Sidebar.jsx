@@ -2,7 +2,7 @@ import { useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { ToastContext } from '../../context/ToastContext';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Compass, Lightbulb, FolderKanban, Inbox, User, Lock } from 'lucide-react';
+import { LayoutDashboard, Compass, Lightbulb, FolderKanban, Inbox, User, Lock, Users, ShieldCheck } from 'lucide-react';
 
 export default function Sidebar() {
   const { user } = useContext(AuthContext);
@@ -28,7 +28,13 @@ export default function Sidebar() {
     { label: 'My Profile', path: '/profile', icon: <User size={20} /> },
   ];
 
-  const links = user.role === 'STUDENT' ? studentLinks : startupLinks;
+  const adminLinks = [
+    { label: 'Dashboard', path: '/admin', icon: <LayoutDashboard size={20} /> },
+    { label: 'Students', path: '/admin/students', icon: <Users size={20} /> },
+    { label: 'Startups', path: '/admin/startups', icon: <ShieldCheck size={20} /> },
+  ];
+
+  const links = user.role === 'STUDENT' ? studentLinks : (user.role === 'ADMIN' ? adminLinks : startupLinks);
 
   const handleDisabledClick = (e) => {
     e.preventDefault();
